@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audio Flashcard 商务汉语阅读 第一册</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    min-height: 100vh; padding: 20px; color: #fff;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  h1 { font-size: 1.1rem; color: #a0c4ff; margin-bottom: 14px; text-align: center; letter-spacing: 1px; }
+  .panel {
+    width: 100%; max-width: 600px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(160,196,255,0.2);
+    border-radius: 16px; padding: 16px; margin-bottom: 16px;
+  }
+  label { font-size: 0.8rem; color: #94a3b8; display: block; margin-bottom: 6px; letter-spacing: 1px; }
+  select, input[type=range] {
+    width: 100%; padding: 10px; border-radius: 10px;
+    border: 1px solid rgba(160,196,255,0.3);
+    background: #1e2749; color: #fff; font-size: 0.95rem;
+    margin-bottom: 12px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 140px; }
+  .current-card {
+    width: 100%; max-width: 600px; min-height: 200px;
+    background: linear-gradient(145deg, #2d3561, #1e2749);
+    border: 1px solid rgba(160,196,255,0.25);
+    border-radius: 20px; padding: 24px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; margin-bottom: 16px;
+  }
+  .cur-hanzi { font-size: 2.8rem; font-weight: 700; letter-spacing: 2px; margin-bottom: 10px; }
+  .cur-pinyin { font-size: 1.2rem; color: #ffd166; margin-bottom: 10px; }
+  .cur-arti { font-size: 1.05rem; color: #cbd5e1; line-height: 1.6; max-width: 92%; }
+  .cur-unit { font-size: 0.72rem; color: #64748b; letter-spacing: 2px; margin-top: 12px; text-transform: uppercase; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 600px; }
+  button {
+    padding: 12px 24px; border: none; border-radius: 12px;
+    font-size: 0.92rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.5px;
+  }
+  .btn-play { background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; box-shadow: 0 6px 20px rgba(34,197,94,0.4); }
+  .btn-pause { background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff; }
+  .btn-stop { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+  .btn-step { background: rgba(255,255,255,0.1); color: #a0c4ff; border: 1px solid rgba(160,196,255,0.25); }
+  .btn-step:hover { background: rgba(255,255,255,0.18); }
+  button:hover { transform: translateY(-2px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .status { margin-top: 12px; font-size: 0.85rem; color: #94a3b8; text-align: center; }
+  .progress-wrap { width: 100%; max-width: 600px; height: 6px; background: rgba(255,255,255,0.08); border-radius: 6px; margin-top: 12px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #667eea, #ffd166); border-radius: 6px; width: 0; transition: width 0.3s; }
+  .note { font-size: 0.78rem; color: #64748b; text-align: center; margin-top: 10px; max-width: 600px; line-height: 1.5; }
+  @media (max-width: 560px) { .cur-hanzi { font-size: 2.2rem; } .cur-arti { font-size: 0.95rem; } button { padding: 10px 16px; font-size: 0.82rem; } }
+</style>
+</head>
+<body>
+
+<h1>🎧 Audio Flashcard · 商务汉语阅读 第一册</h1>
+
+<div class="panel">
+  <label>📚 Pilih Unit</label>
+  <select id="unitSelect">
+    <option value="all">Semua Unit (1–8)</option>
+    <option value="1">第一单元</option>
+    <option value="2">第二单元</option>
+    <option value="3">第三单元</option>
+    <option value="4">第四单元</option>
+    <option value="5">第五单元</option>
+    <option value="6">第六单元</option>
+    <option value="7">第七单元</option>
+    <option value="8">第八单元</option>
+  </select>
+
+  <div class="row">
+    <div>
+      <label>⏱ Jeda antar kartu (ms)</label>
+      <input type="range" id="delayRange" min="800" max="4000" step="200" value="1600">
+      <div style="font-size:0.8rem;color:#ffd166;text-align:center;" id="delayVal">1600 ms</div>
+    </div>
+    <div>
+      <label>🗣 Kecepatan suara</label>
+      <input type="range" id="rateRange" min="0.5" max="1.4" step="0.1" value="0.95">
+      <div style="font-size:0.8rem;color:#ffd166;text-align:center;" id="rateVal">0.95x</div>
+    </div>
+  </div>
+</div>
+
+<div class="current-card">
+  <div class="cur-hanzi" id="curHanzi">—</div>
+  <div class="cur-pinyin" id="curPinyin">—</div>
+  <div class="cur-arti" id="curArti">Pilih unit lalu tekan ▶ Putar</div>
+  <div class="cur-unit" id="curUnit"></div>
+</div>
+
+<div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+<div class="status" id="status">Siap. Tekan ▶ Putar Semua untuk mulai.</div>
+
+<div class="controls">
+  <button class="btn-play" id="btnPlay" onclick="startPlay()">▶ Putar Semua</button>
+  <button class="btn-pause" id="btnPause" onclick="pausePlay()" disabled>⏸ Jeda</button>
+  <button class="btn-stop" id="btnStop" onclick="stopPlay()" disabled>⏹ Stop</button>
+  <button class="btn-step" onclick="stepCard(-1)">⏮ Sebelumnya</button>
+  <button class="btn-step" onclick="stepCard(1)">⏭ Berikutnya</button>
+</div>
+
+<div class="note">
+  💡 <b>Tips:</b> Gunakan <b>Chrome/Edge</b> agar suara Mandarin & Indonesia tersedia. Jika suara Mandarin tidak keluar, cek <b>chrome://settings/languages</b> → pastikan <b>中文 (简体)</b> terpasang. Suara Indonesia biasanya otomatis. Klik <b>⏹ Stop</b> untuk berhenti.
+</div>
+
+<script>
+// ============ DATA KOSAKATA (687 kartu) ============
+const ALL_CARDS = [
+  // ===== 第一单元 =====
+  { hanzi:"优化",pinyin:"yōuhuà",arti:"mengoptimalkan; membuat lebih baik",unit:1 },
+  { hanzi:"构建",pinyin:"gòujiàn",arti:"membangun; membentuk (abstrak)",unit:1 },
+  { hanzi:"模式",pinyin:"móshì",arti:"pola; model",unit:1 },
+  { hanzi:"甄别",pinyin:"zhēnbié",arti:"menyeleksi; mengidentifikasi",unit:1 },
+  { hanzi:"渠道",pinyin:"qúdào",arti:"saluran; jalur",unit:1 },
+  { hanzi:"猎头公司",pinyin:"liètóu gōngsī",arti:"perusahaan headhunter",unit:1 },
+  { hanzi:"后备人才",pinyin:"hòubèi réncái",arti:"talenta cadangan",unit:1 },
+  { hanzi:"机制",pinyin:"jīzhì",arti:"mekanisme",unit:1 },
+  { hanzi:"评估",pinyin:"pínggū",arti:"mengevaluasi; penilaian",unit:1 },
+  { hanzi:"事务性工作",pinyin:"shìwù xìng gōngzuò",arti:"pekerjaan rutin/administratif",unit:1 },
+  { hanzi:"统招",pinyin:"tǒngzhāo",arti:"penerimaan mahasiswa terpadu (nasional)",unit:1 },
+  { hanzi:"品行端正",pinyin:"pǐnxíng duānzhèng",arti:"berperilaku baik; bermoral",unit:1 },
+  { hanzi:"情商",pinyin:"qíngshāng",arti:"kecerdasan emosional (EQ)",unit:1 },
+  { hanzi:"亲和力",pinyin:"qīnhé lì",arti:"daya tarik; kemudahan didekati",unit:1 },
+  { hanzi:"翼",pinyin:"yì",arti:"sayap",unit:1 },
+  { hanzi:"秉承",pinyin:"bǐngchéng",arti:"menganut; menjunjung (prinsip)",unit:1 },
+  { hanzi:"理念",pinyin:"lǐniàn",arti:"konsep; filosofi",unit:1 },
+  { hanzi:"使命",pinyin:"shǐmìng",arti:"misi",unit:1 },
+  { hanzi:"领航",pinyin:"lǐngháng",arti:"memimpin; menjadi pionir",unit:1 },
+  { hanzi:"愿景",pinyin:"yuànjǐng",arti:"visi",unit:1 },
+  { hanzi:"产业链",pinyin:"chǎnyè liàn",arti:"rantai industri",unit:1 },
+  { hanzi:"践行",pinyin:"jiànxíng",arti:"mempraktikkan; melaksanakan",unit:1 },
+  { hanzi:"构筑",pinyin:"gòuzhù",arti:"membangun; menyusun",unit:1 },
+  { hanzi:"精髓",pinyin:"jīngsuǐ",arti:"inti; esensi",unit:1 },
+  { hanzi:"樽",pinyin:"zūn",arti:"cangkir/gelas (anggur)",unit:1 },
+  { hanzi:"高频",pinyin:"gāopín",arti:"frekuensi tinggi; sering muncul",unit:1 },
+  { hanzi:"低频",pinyin:"dīpín",arti:"frekuensi rendah; jarang muncul",unit:1 },
+  { hanzi:"焦头烂额",pinyin:"jiāotóu làné",arti:"kewalahan; pusing tujuh keliling",unit:1 },
+  { hanzi:"常规",pinyin:"chángguī",arti:"konvensional; biasa",unit:1 },
+  { hanzi:"琐碎",pinyin:"suǒsuì",arti:"remeh; detail kecil",unit:1 },
+  { hanzi:"全力以赴",pinyin:"quánlì yǐ fù",arti:"berusaha sepenuh tenaga",unit:1 },
+  { hanzi:"一无所得",pinyin:"yī wú suǒ dé",arti:"tidak mendapat apa-apa",unit:1 },
+  { hanzi:"刷掉",pinyin:"shuādiào",arti:"tersingkir; digugurkan",unit:1 },
+  { hanzi:"人脉",pinyin:"rénmài",arti:"jaringan sosial; koneksi",unit:1 },
+  { hanzi:"热身",pinyin:"rèshēn",arti:"pemanasan",unit:1 },
+  { hanzi:"编程",pinyin:"biānchéng",arti:"pemrograman; coding",unit:1 },
+  { hanzi:"捷径",pinyin:"jiéjìng",arti:"jalan pintas",unit:1 },
+  { hanzi:"盈利模式",pinyin:"yínglì móshì",arti:"model keuntungan",unit:1 },
+  { hanzi:"打杂",pinyin:"dǎzá",arti:"melakukan pekerjaan serabutan",unit:1 },
+  { hanzi:"碰钉子",pinyin:"pèng dīngzi",arti:"mendapat penolakan; kena tembak",unit:1 },
+  { hanzi:"得体",pinyin:"détǐ",arti:"pantas; sesuai",unit:1 },
+  { hanzi:"协调",pinyin:"xiétiáo",arti:"selaras; koordinasi",unit:1 },
+  { hanzi:"严谨",pinyin:"yánjǐn",arti:"teliti; cermat",unit:1 },
+  { hanzi:"浓妆艳抹",pinyin:"nóngzhuāng yànmǒ",arti:"berdandan tebal",unit:1 },
+  { hanzi:"轻浮",pinyin:"qīngfú",arti:"genit; tidak serius",unit:1 },
+  { hanzi:"熨",pinyin:"yùn",arti:"menyetrika",unit:1 },
+  { hanzi:"切勿",pinyin:"qièwù",arti:"jangan sekali-kali",unit:1 },
+  { hanzi:"心不在焉",pinyin:"xīn bù zài yān",arti:"tidak fokus; melamun",unit:1 },
+  { hanzi:"屏住",pinyin:"bǐngzhù",arti:"menahan (napas)",unit:1 },
+  { hanzi:"做作",pinyin:"zuòzuo",arti:"berlebihan; dibuat-buat",unit:1 },
+  { hanzi:"擅自",pinyin:"shànzì",arti:"bertindak sepihak tanpa izin",unit:1 },
+  { hanzi:"学问",pinyin:"xuéwen",arti:"ilmu; pengetahuan",unit:1 },
+  { hanzi:"拉家常",pinyin:"lā jiācháng",arti:"mengobrol santai",unit:1 },
+  { hanzi:"聆听",pinyin:"língtīng",arti:"mendengarkan dengan saksama",unit:1 },
+  { hanzi:"弦外之音",pinyin:"xián wài zhī yīn",arti:"maksud tersirat",unit:1 },
+  { hanzi:"婉转",pinyin:"wǎnzhuǎn",arti:"halus; tidak langsung",unit:1 },
+  { hanzi:"琢磨",pinyin:"zuómo",arti:"merenungkan; memikirkan",unit:1 },
+  { hanzi:"酒逢知己千杯少",pinyin:"jiǔ féng zhījǐ qiān bēi shǎo",arti:"minum seribu gelas pun kurang saat bertemu teman sejati",unit:1 },
+  { hanzi:"羞怯",pinyin:"xiūqiè",arti:"malu; pemalu",unit:1 },
+  { hanzi:"华而不实",pinyin:"huá ér bù shí",arti:"bagus luar tapi kosong dalam",unit:1 },
+  { hanzi:"妄自尊大",pinyin:"wàngzì zūndà",arti:"sombong; besar kepala",unit:1 },
+  { hanzi:"妄自菲薄",pinyin:"wàngzì fěibó",arti:"merendahkan diri berlebihan",unit:1 },
+  { hanzi:"待价而沽",pinyin:"dài jià ér gū",arti:"menunggu harga terbaik (menjual diri)",unit:1 },
+
+  // ===== 第二单元 =====
+  { hanzi:"是否",pinyin:"shìfǒu",arti:"apakah; ya atau tidak",unit:2 },
+  { hanzi:"与否",pinyin:"yǔfǒu",arti:"atau tidak",unit:2 },
+  { hanzi:"录用",pinyin:"lùyòng",arti:"merekrut; menerima bekerja",unit:2 },
+  { hanzi:"落实",pinyin:"luòshí",arti:"melaksanakan; merealisasikan",unit:2 },
+  { hanzi:"申领",pinyin:"shēnlǐng",arti:"mengajukan permohonan untuk mendapatkan",unit:2 },
+  { hanzi:"调试",pinyin:"tiáoshì",arti:"men-debug; menyetel",unit:2 },
+  { hanzi:"免冠",pinyin:"miǎnguān",arti:"tanpa topi (foto)",unit:2 },
+  { hanzi:"解除",pinyin:"jiěchú",arti:"membatalkan; mengakhiri",unit:2 },
+  { hanzi:"终止",pinyin:"zhōngzhǐ",arti:"menghentikan; berakhir",unit:2 },
+  { hanzi:"合同",pinyin:"hétong",arti:"kontrak",unit:2 },
+  { hanzi:"档案",pinyin:"dàng'àn",arti:"arsip; berkas",unit:2 },
+  { hanzi:"移交",pinyin:"yíjiāo",arti:"menyerahkan; memindahtangankan",unit:2 },
+  { hanzi:"履历",pinyin:"lǚlì",arti:"riwayat hidup; CV",unit:2 },
+  { hanzi:"转正",pinyin:"zhuǎnzhèng",arti:"menjadi karyawan tetap",unit:2 },
+  { hanzi:"聘用",pinyin:"pìnyòng",arti:"mempekerjakan; merekrut",unit:2 },
+  { hanzi:"融入",pinyin:"róngrù",arti:"berbaur; berintegrasi",unit:2 },
+  { hanzi:"绩效",pinyin:"jìxiào",arti:"kinerja; performa",unit:2 },
+  { hanzi:"传递",pinyin:"chuándì",arti:"menyampaikan; meneruskan",unit:2 },
+  { hanzi:"核心",pinyin:"héxīn",arti:"inti; pusat",unit:2 },
+  { hanzi:"塑造",pinyin:"sùzào",arti:"membentuk; menciptakan",unit:2 },
+  { hanzi:"战略",pinyin:"zhànlüè",arti:"strategi",unit:2 },
+  { hanzi:"规划",pinyin:"guīhuà",arti:"perencanaan; merencanakan",unit:2 },
+  { hanzi:"监控",pinyin:"jiānkòng",arti:"memantau; mengawasi",unit:2 },
+  { hanzi:"筹划",pinyin:"chóuhuà",arti:"merencanakan; mengatur",unit:2 },
+  { hanzi:"素质",pinyin:"sùzhì",arti:"kualitas; mutu",unit:2 },
+  { hanzi:"宗旨",pinyin:"zōngzhǐ",arti:"tujuan; prinsip",unit:2 },
+  { hanzi:"拓宽",pinyin:"tuòkuān",arti:"memperluas",unit:2 },
+  { hanzi:"华丽",pinyin:"huálì",arti:"mewah; indah",unit:2 },
+  { hanzi:"虚浮",pinyin:"xūfú",arti:"dangkal; tidak nyata",unit:2 },
+  { hanzi:"质朴",pinyin:"zhìpǔ",arti:"sederhana; bersahaja",unit:2 },
+  { hanzi:"忐忑",pinyin:"tǎntè",arti:"gelisah; cemas",unit:2 },
+  { hanzi:"相仿",pinyin:"xiāngfǎng",arti:"mirip; serupa",unit:2 },
+  { hanzi:"和谐",pinyin:"héxié",arti:"harmonis",unit:2 },
+  { hanzi:"感染",pinyin:"gǎnrǎn",arti:"memengaruhi; menular",unit:2 },
+  { hanzi:"抛弃",pinyin:"pāoqì",arti:"membuang; meninggalkan",unit:2 },
+  { hanzi:"一窍不通",pinyin:"yī qiào bù tōng",arti:"sama sekali tidak mengerti",unit:2 },
+  { hanzi:"规避",pinyin:"guībì",arti:"menghindari",unit:2 },
+  { hanzi:"模块",pinyin:"mókuài",arti:"modul",unit:2 },
+  { hanzi:"遗漏",pinyin:"yílòu",arti:"terlewat; terabaikan",unit:2 },
+  { hanzi:"领悟",pinyin:"lǐngwù",arti:"memahami; menangkap makna",unit:2 },
+  { hanzi:"风险",pinyin:"fēngxiǎn",arti:"risiko",unit:2 },
+  { hanzi:"履行",pinyin:"lǚxíng",arti:"memenuhi (kewajiban); melaksanakan",unit:2 },
+  { hanzi:"义务",pinyin:"yìwù",arti:"kewajiban",unit:2 },
+  { hanzi:"效力",pinyin:"xiàolì",arti:"keabsahan; berlaku",unit:2 },
+  { hanzi:"隐瞒",pinyin:"yǐnmán",arti:"menyembunyikan",unit:2 },
+  { hanzi:"欺诈",pinyin:"qīzhà",arti:"penipuan",unit:2 },
+  { hanzi:"核查",pinyin:"héchá",arti:"memeriksa; verifikasi",unit:2 },
+  { hanzi:"弄虚作假",pinyin:"nòngxū zuòjiǎ",arti:"memalsukan; berbuat curang",unit:2 },
+  { hanzi:"导致",pinyin:"dǎozhì",arti:"menyebabkan",unit:2 },
+  { hanzi:"胜任",pinyin:"shèngrèn",arti:"mampu; kompeten",unit:2 },
+  { hanzi:"耗费",pinyin:"hàofèi",arti:"menghabiskan; memakan",unit:2 },
+  { hanzi:"投诉",pinyin:"tóusù",arti:"mengadu; komplain",unit:2 },
+  { hanzi:"举证",pinyin:"jǔzhèng",arti:"mengajukan bukti",unit:2 },
+  { hanzi:"转眼间",pinyin:"zhuǎnyǎn jiān",arti:"dalam sekejap",unit:2 },
+  { hanzi:"崭新",pinyin:"zhǎnxīn",arti:"baru sama sekali",unit:2 },
+  { hanzi:"珍惜",pinyin:"zhēnxī",arti:"menghargai; menyayangi",unit:2 },
+  { hanzi:"要点",pinyin:"yàodiǎn",arti:"poin penting",unit:2 },
+  { hanzi:"搁置",pinyin:"gēzhì",arti:"menunda; mengesampingkan",unit:2 },
+  { hanzi:"问津",pinyin:"wènjīn",arti:"menanyakan; berminat",unit:2 },
+  { hanzi:"融洽",pinyin:"róngqià",arti:"akrab; harmonis",unit:2 },
+  { hanzi:"稳重",pinyin:"wěnzhòng",arti:"tenang; matang",unit:2 },
+  { hanzi:"厌倦",pinyin:"yànjuàn",arti:"bosan; jenuh",unit:2 },
+  { hanzi:"枯燥",pinyin:"kūzào",arti:"monoton; membosankan",unit:2 },
+  { hanzi:"辜负",pinyin:"gūfù",arti:"mengecewakan; menyia-nyiakan",unit:2 },
+  { hanzi:"再接再厉",pinyin:"zàijiē zàilì",arti:"terus berusaha; meningkatkan lagi",unit:2 },
+
+  // ===== 第三单元 =====
+  { hanzi:"奇葩",pinyin:"qípā",arti:"aneh; unik",unit:3 },
+  { hanzi:"烦躁",pinyin:"fánzào",arti:"gelisah; mudah marah",unit:3 },
+  { hanzi:"万般",pinyin:"wànbān",arti:"segala macam; serba",unit:3 },
+  { hanzi:"受益匪浅",pinyin:"shòuyì fěiqiǎn",arti:"mendapat manfaat besar",unit:3 },
+  { hanzi:"缠",pinyin:"chán",arti:"mengganggu; membelit",unit:3 },
+  { hanzi:"验房",pinyin:"yànfáng",arti:"inspeksi rumah",unit:3 },
+  { hanzi:"扯皮",pinyin:"chěpí",arti:"berdebat; saling lempar tanggung jawab",unit:3 },
+  { hanzi:"涂鸦",pinyin:"túyā",arti:"corat-coret; grafiti",unit:3 },
+  { hanzi:"裂痕",pinyin:"lièhén",arti:"retakan; celah",unit:3 },
+  { hanzi:"污渍",pinyin:"wūzì",arti:"noda; kotoran",unit:3 },
+  { hanzi:"纠结",pinyin:"jiūjié",arti:"bingung; dilema",unit:3 },
+  { hanzi:"繁琐",pinyin:"fánsuǒ",arti:"rumit; berbelit",unit:3 },
+  { hanzi:"承诺",pinyin:"chéngnuò",arti:"janji; komitmen",unit:3 },
+  { hanzi:"紧俏",pinyin:"jǐnqiào",arti:"langka dan diminati",unit:3 },
+  { hanzi:"招揽",pinyin:"zhāolǎn",arti:"menarik (pelanggan); merekrut",unit:3 },
+  { hanzi:"压根儿",pinyin:"yàgēnr",arti:"sama sekali (negatif)",unit:3 },
+  { hanzi:"双簧",pinyin:"shuānghuáng",arti:"sandiwara; kerja sama tipu daya",unit:3 },
+  { hanzi:"精装",pinyin:"jīngzhuāng",arti:"hardcover; edisi mewah",unit:3 },
+  { hanzi:"编码",pinyin:"biānmǎ",arti:"kode; encoding",unit:3 },
+  { hanzi:"优雅",pinyin:"yōuyǎ",arti:"elegan; anggun",unit:3 },
+  { hanzi:"绿化率",pinyin:"lǜhuàlǜ",arti:"rasio penghijauan",unit:3 },
+  { hanzi:"租赁",pinyin:"zūlìn",arti:"menyewa; sewa",unit:3 },
+  { hanzi:"垂询",pinyin:"chuíxún",arti:"menanyakan (formal)",unit:3 },
+  { hanzi:"横行",pinyin:"héngxíng",arti:"merajalela; berbuat sesuka hati",unit:3 },
+  { hanzi:"无可奈何",pinyin:"wúkě nàihé",arti:"tidak bisa berbuat apa-apa; pasrah",unit:3 },
+  { hanzi:"瞬间",pinyin:"shùnjiān",arti:"sekejap; seketika",unit:3 },
+  { hanzi:"筛除",pinyin:"shāichú",arti:"menyaring; mengeliminasi",unit:3 },
+  { hanzi:"形同虚设",pinyin:"xíng tóng xū shè",arti:"hanya formalitas; tidak berfungsi",unit:3 },
+  { hanzi:"过滤",pinyin:"guòlǜ",arti:"menyaring; filtrasi",unit:3 },
+  { hanzi:"知己知彼",pinyin:"zhījǐ zhībǐ",arti:"kenali diri dan lawan",unit:3 },
+  { hanzi:"纽带",pinyin:"niǔdài",arti:"penghubung; ikatan",unit:3 },
+  { hanzi:"交涉",pinyin:"jiāoshè",arti:"bernegosiasi; berurusan",unit:3 },
+  { hanzi:"信誓旦旦",pinyin:"xìnshì dàndàn",arti:"berjanji dengan sungguh-sungguh",unit:3 },
+  { hanzi:"伪造",pinyin:"wěizào",arti:"memalsukan",unit:3 },
+  { hanzi:"恶劣",pinyin:"èliè",arti:"buruk; jelek",unit:3 },
+  { hanzi:"作梗",pinyin:"zuògěng",arti:"menghalangi; membuat kesulitan",unit:3 },
+  { hanzi:"敲诈",pinyin:"qiāozhà",arti:"memeras; meminta uang dengan ancaman",unit:3 },
+  { hanzi:"奸商",pinyin:"jiānshāng",arti:"pedagang curang",unit:3 },
+  { hanzi:"甲方",pinyin:"jiǎfāng",arti:"pihak pertama (dalam kontrak)",unit:3 },
+  { hanzi:"乙方",pinyin:"yǐfāng",arti:"pihak kedua (dalam kontrak)",unit:3 },
+  { hanzi:"随意",pinyin:"suíyì",arti:"sesuka hati; bebas",unit:3 },
+  { hanzi:"因素",pinyin:"yīnsù",arti:"faktor; unsur",unit:3 },
+  { hanzi:"逾期",pinyin:"yúqī",arti:"melewati batas waktu; terlambat",unit:3 },
+  { hanzi:"滞纳金",pinyin:"zhìnàjīn",arti:"denda keterlambatan pembayaran",unit:3 },
+  { hanzi:"扎根",pinyin:"zhāgēn",arti:"berakar; menetap",unit:3 },
+  { hanzi:"浩浩荡荡",pinyin:"hàohào dàngdàng",arti:"besar dan megah (pasukan, arus)",unit:3 },
+  { hanzi:"肆无忌惮",pinyin:"sì wú jì dàn",arti:"bertindak tanpa rasa takut; sewenang-wenang",unit:3 },
+  { hanzi:"拾荒",pinyin:"shíhuāng",arti:"memungut barang bekas; mengais sampah",unit:3 },
+  { hanzi:"磕碰",pinyin:"kēpèng",arti:"terbentur; benturan",unit:3 },
+  { hanzi:"体积",pinyin:"tǐjī",arti:"volume; ukuran",unit:3 },
+  { hanzi:"平方米",pinyin:"píngfāngmǐ",arti:"meter persegi",unit:3 },
+  { hanzi:"立方米",pinyin:"lìfāngmǐ",arti:"meter kubik",unit:3 },
+  { hanzi:"额外",pinyin:"éwài",arti:"tambahan; ekstra",unit:3 },
+  { hanzi:"目测",pinyin:"mùcè",arti:"mengukur dengan mata; estimasi visual",unit:3 },
+  { hanzi:"液态",pinyin:"yètài",arti:"wujud cair",unit:3 },
+  { hanzi:"泡沫",pinyin:"pàomò",arti:"busa; gelembung",unit:3 },
+  { hanzi:"防震膜",pinyin:"fángzhèn mó",arti:"film pelindung anti-guncangan",unit:3 },
+  { hanzi:"口碑",pinyin:"kǒubēi",arti:"reputasi; nama baik",unit:3 },
+
+  // ===== 第四单元 =====
+  { hanzi:"范畴",pinyin:"fànchóu",arti:"kategori; ranah; cakupan",unit:4 },
+  { hanzi:"保姆",pinyin:"bǎomǔ",arti:"pengasuh; babysitter",unit:4 },
+  { hanzi:"隐约",pinyin:"yǐnyuē",arti:"samar-samar; tersirat",unit:4 },
+  { hanzi:"萌芽",pinyin:"méngyá",arti:"tunas; mulai tumbuh",unit:4 },
+  { hanzi:"伺候",pinyin:"cìhou",arti:"melayani; merawat",unit:4 },
+  { hanzi:"精细",pinyin:"jīngxì",arti:"teliti; detail; halus",unit:4 },
+  { hanzi:"业已",pinyin:"yèyǐ",arti:"sudah; telah (formal)",unit:4 },
+  { hanzi:"犒劳",pinyin:"kàoláo",arti:"menghadiahi; memberi penghargaan",unit:4 },
+  { hanzi:"兼顾",pinyin:"jiāngù",arti:"memperhatikan dua hal sekaligus",unit:4 },
+  { hanzi:"涉及",pinyin:"shèjí",arti:"melibatkan; menyangkut",unit:4 },
+  { hanzi:"态势",pinyin:"tàishì",arti:"situasi; kecenderungan",unit:4 },
+  { hanzi:"温馨",pinyin:"wēnxīn",arti:"hangat; nyaman (suasana)",unit:4 },
+  { hanzi:"守则",pinyin:"shǒuzé",arti:"peraturan; kode etik",unit:4 },
+  { hanzi:"上岗",pinyin:"shànggǎng",arti:"mulai bekerja; masuk kerja",unit:4 },
+  { hanzi:"报酬",pinyin:"bàochou",arti:"imbalan; upah",unit:4 },
+  { hanzi:"赋予",pinyin:"fùyǔ",arti:"memberikan; menganugerahkan",unit:4 },
+  { hanzi:"准则",pinyin:"zhǔnzé",arti:"pedoman; kriteria",unit:4 },
+  { hanzi:"纲要",pinyin:"gāngyào",arti:"garis besar; ringkasan",unit:4 },
+  { hanzi:"虐待",pinyin:"nüèdài",arti:"menganiaya; menyiksa",unit:4 },
+  { hanzi:"隐私",pinyin:"yǐnsī",arti:"privasi",unit:4 },
+  { hanzi:"纠纷",pinyin:"jiūfēn",arti:"sengketa; perselisihan",unit:4 },
+  { hanzi:"索要",pinyin:"suǒyào",arti:"meminta; menuntut",unit:4 },
+  { hanzi:"不辞而别",pinyin:"bù cí ér bié",arti:"pergi tanpa pamit",unit:4 },
+  { hanzi:"仪态",pinyin:"yítài",arti:"sikap; postur tubuh",unit:4 },
+  { hanzi:"仪表",pinyin:"yíbiǎo",arti:"penampilan; rupa",unit:4 },
+  { hanzi:"佩戴",pinyin:"pèidài",arti:"memakai (perhiasan/atribut)",unit:4 },
+  { hanzi:"饰物",pinyin:"shìwù",arti:"aksesori; perhiasan",unit:4 },
+  { hanzi:"左顾右盼",pinyin:"zuǒ gù yòu pàn",arti:"melihat ke kiri dan ke kanan; tidak fokus",unit:4 },
+  { hanzi:"杜绝",pinyin:"dùjué",arti:"memberantas; mencegah sepenuhnya",unit:4 },
+  { hanzi:"分娩",pinyin:"fēnmiǎn",arti:"melahirkan; persalinan",unit:4 },
+  { hanzi:"朴实",pinyin:"pǔshí",arti:"sederhana; bersahaja",unit:4 },
+  { hanzi:"秀气",pinyin:"xiùqi",arti:"cantik dan halus; elegan",unit:4 },
+  { hanzi:"麻利",pinyin:"máli",arti:"cekatan; gesit",unit:4 },
+  { hanzi:"恋恋不舍",pinyin:"liànliàn bù shě",arti:"enggan berpisah; berat meninggalkan",unit:4 },
+  { hanzi:"乖巧",pinyin:"guāiqiǎo",arti:"manis dan penurut; cerdas",unit:4 },
+  { hanzi:"殷实",pinyin:"yīnshí",arti:"makmur; berkecukupan",unit:4 },
+  { hanzi:"疏忽",pinyin:"shūhu",arti:"kelalaian; lalai",unit:4 },
+  { hanzi:"忧虑",pinyin:"yōulǜ",arti:"khawatir; cemas",unit:4 },
+  { hanzi:"音讯",pinyin:"yīnxùn",arti:"kabar; berita",unit:4 },
+  { hanzi:"应付",pinyin:"yìngfu",arti:"menangani; mengatasi",unit:4 },
+  { hanzi:"差事",pinyin:"chāishi",arti:"tugas; pekerjaan",unit:4 },
+  { hanzi:"不厌其烦",pinyin:"bù yàn qí fán",arti:"tidak bosan menjelaskan; sabar",unit:4 },
+  { hanzi:"自愧不如",pinyin:"zì kuì bù rú",arti:"merasa malu karena tidak sebanding",unit:4 },
+  { hanzi:"报恩",pinyin:"bào'ēn",arti:"membalas budi",unit:4 },
+  { hanzi:"反哺",pinyin:"fǎnbǔ",arti:"membalas budi (anak kepada orang tua)",unit:4 },
+  { hanzi:"羁绊",pinyin:"jībàn",arti:"ikatan; belenggu",unit:4 },
+  { hanzi:"心甘情愿",pinyin:"xīngān qíngyuàn",arti:"rela; dengan senang hati",unit:4 },
+  { hanzi:"天经地义",pinyin:"tiānjīng dìyì",arti:"wajar; sudah semestinya",unit:4 },
+  { hanzi:"结缘",pinyin:"jiéyuán",arti:"menjalin hubungan; bertemu jodoh",unit:4 },
+  { hanzi:"古灵精怪",pinyin:"gǔlíng jīngguài",arti:"cerdas dan eksentrik; penuh ide",unit:4 },
+  { hanzi:"精明",pinyin:"jīngmíng",arti:"cerdas; cekatan; pandai berhitung",unit:4 },
+  { hanzi:"每况愈下",pinyin:"měi kuàng yù xià",arti:"semakin memburuk",unit:4 },
+  { hanzi:"血缘",pinyin:"xuèyuán",arti:"hubungan darah",unit:4 },
+  { hanzi:"打趣",pinyin:"dǎqù",arti:"menggoda; bercanda",unit:4 },
+  { hanzi:"黏着",pinyin:"niánzhuó",arti:"menempel; melekat",unit:4 },
+  { hanzi:"能说会道",pinyin:"néng shuō huì dào",arti:"pandai berbicara; fasih",unit:4 },
+  { hanzi:"规范",pinyin:"guīfàn",arti:"standar; norma",unit:4 },
+  { hanzi:"监督",pinyin:"jiāndū",arti:"mengawasi; supervisi",unit:4 },
+  { hanzi:"章程",pinyin:"zhāngchéng",arti:"anggaran dasar; peraturan",unit:4 },
+  { hanzi:"自律",pinyin:"zìlǜ",arti:"disiplin diri",unit:4 },
+  { hanzi:"雇佣",pinyin:"gùyōng",arti:"mempekerjakan; memakai jasa",unit:4 },
+  { hanzi:"精神病",pinyin:"jīngshénbìng",arti:"gangguan jiwa; penyakit mental",unit:4 },
+  { hanzi:"善后",pinyin:"shànhòu",arti:"menangani akibat; pasca-kejadian",unit:4 },
+  { hanzi:"催告",pinyin:"cuīgào",arti:"menagih; memberi peringatan",unit:4 },
+  { hanzi:"胁迫",pinyin:"xiépò",arti:"memaksa; mengancam",unit:4 },
+  { hanzi:"职能",pinyin:"zhínéng",arti:"fungsi; tugas jabatan",unit:4 },
+
+  // ===== 第五单元 =====
+  { hanzi:"礼仪",pinyin:"lǐyí",arti:"etiket; tata krama",unit:5 },
+  { hanzi:"粗话",pinyin:"cūhuà",arti:"kata-kata kasar",unit:5 },
+  { hanzi:"脏话",pinyin:"zānghuà",arti:"kata-kata kotor; umpatan",unit:5 },
+  { hanzi:"刻薄",pinyin:"kèbó",arti:"tajam; kejam (ucapan)",unit:5 },
+  { hanzi:"纸屑",pinyin:"zhǐxiè",arti:"sobekan kertas; sampah kertas",unit:5 },
+  { hanzi:"井然有序",pinyin:"jǐngrán yǒuxù",arti:"teratur; rapi",unit:5 },
+  { hanzi:"落落大方",pinyin:"luòluò dàfāng",arti:"anggun dan percaya diri",unit:5 },
+  { hanzi:"翘腿",pinyin:"qiào tuǐ",arti:"menyilangkan kaki",unit:5 },
+  { hanzi:"瘫坐",pinyin:"tānzuò",arti:"duduk terkulai; rebahan",unit:5 },
+  { hanzi:"冲撞",pinyin:"chōngzhuàng",arti:"menabrak; berbenturan",unit:5 },
+  { hanzi:"奢华",pinyin:"shēhuá",arti:"mewah; glamor",unit:5 },
+  { hanzi:"轻薄",pinyin:"qīngbó",arti:"genit; tidak sopan",unit:5 },
+  { hanzi:"蓬头",pinyin:"péngtóu",arti:"rambut acak-acakan",unit:5 },
+  { hanzi:"笔挺",pinyin:"bǐtǐng",arti:"lurus dan rapi (pakaian)",unit:5 },
+  { hanzi:"首饰",pinyin:"shǒushì",arti:"perhiasan",unit:5 },
+  { hanzi:"熨烫",pinyin:"yùntàng",arti:"menyetrika",unit:5 },
+  { hanzi:"污垢",pinyin:"wūgòu",arti:"kotoran; daki",unit:5 },
+  { hanzi:"束",pinyin:"shù",arti:"mengikat; mengikatkan",unit:5 },
+  { hanzi:"露脐装",pinyin:"lùqízhuāng",arti:"pakaian yang memperlihatkan pusar",unit:5 },
+  { hanzi:"不宜",pinyin:"bùyí",arti:"tidak pantas; tidak cocok",unit:5 },
+  { hanzi:"制服",pinyin:"zhìfú",arti:"seragam",unit:5 },
+  { hanzi:"宴请",pinyin:"yànqǐng",arti:"menjamu; mengundang makan",unit:5 },
+  { hanzi:"敬业",pinyin:"jìngyè",arti:"dedikasi pada pekerjaan",unit:5 },
+  { hanzi:"恪守",pinyin:"kèshǒu",arti:"mematuhi dengan setia",unit:5 },
+  { hanzi:"推诿扯皮",pinyin:"tuīwěi chěpí",arti:"saling melempar tanggung jawab",unit:5 },
+  { hanzi:"推卸",pinyin:"tuīxiè",arti:"melepaskan (tanggung jawab)",unit:5 },
+  { hanzi:"逞",pinyin:"chěng",arti:"memamerkan; menunjukkan (kemampuan)",unit:5 },
+  { hanzi:"矿工",pinyin:"kuànggōng",arti:"penambang",unit:5 },
+  { hanzi:"审批",pinyin:"shěnpī",arti:"memeriksa dan menyetujui",unit:5 },
+  { hanzi:"处分",pinyin:"chǔfèn",arti:"hukuman; sanksi",unit:5 },
+  { hanzi:"慎重",pinyin:"shènzhòng",arti:"hati-hati; bijaksana",unit:5 },
+  { hanzi:"警戒",pinyin:"jǐngjiè",arti:"waspada; peringatan",unit:5 },
+  { hanzi:"负激励",pinyin:"fù jīlì",arti:"motivasi negatif; hukuman",unit:5 },
+  { hanzi:"贡献",pinyin:"gòngxiàn",arti:"kontribusi; sumbangan",unit:5 },
+  { hanzi:"操作",pinyin:"cāozuò",arti:"mengoperasikan; operasi",unit:5 },
+  { hanzi:"提倡",pinyin:"tíchàng",arti:"menganjurkan; mendorong",unit:5 },
+  { hanzi:"倡导",pinyin:"chàngdǎo",arti:"menganjurkan; mempromosikan",unit:5 },
+  { hanzi:"检修",pinyin:"jiǎnxiū",arti:"memeriksa dan memperbaiki",unit:5 },
+  { hanzi:"故障",pinyin:"gùzhàng",arti:"kerusakan; gangguan",unit:5 },
+  { hanzi:"抢修",pinyin:"qiǎngxiū",arti:"perbaikan darurat",unit:5 },
+  { hanzi:"局部",pinyin:"júbù",arti:"lokal; sebagian",unit:5 },
+  { hanzi:"薪酬",pinyin:"xīnchóu",arti:"gaji; kompensasi",unit:5 },
+  { hanzi:"福利",pinyin:"fúlì",arti:"kesejahteraan; tunjangan",unit:5 },
+  { hanzi:"兑现",pinyin:"duìxiàn",arti:"mencairkan; memenuhi (janji)",unit:5 },
+  { hanzi:"参照",pinyin:"cānzhào",arti:"merujuk; mengacu pada",unit:5 },
+  { hanzi:"效益",pinyin:"xiàoyì",arti:"manfaat; efisiensi",unit:5 },
+  { hanzi:"作业",pinyin:"zuòyè",arti:"pekerjaan; tugas; operasi",unit:5 },
+  { hanzi:"有章可循",pinyin:"yǒu zhāng kě xún",arti:"ada aturan yang bisa diikuti",unit:5 },
+  { hanzi:"归属感",pinyin:"guīshǔgǎn",arti:"rasa memiliki; rasa keterikatan",unit:5 },
+  { hanzi:"甄选",pinyin:"zhēnxuǎn",arti:"menyeleksi; memilih",unit:5 },
+  { hanzi:"总裁",pinyin:"zǒngcái",arti:"presiden direktur; CEO",unit:5 },
+  { hanzi:"事宜",pinyin:"shìyí",arti:"urusan; hal-hal",unit:5 },
+  { hanzi:"审查",pinyin:"shěnchá",arti:"memeriksa; menginvestigasi",unit:5 },
+  { hanzi:"剥夺",pinyin:"bōduó",arti:"merampas; mencabut",unit:5 },
+  { hanzi:"有期徒刑",pinyin:"yǒuqī túxíng",arti:"hukuman penjara dengan jangka waktu tertentu",unit:5 },
+  { hanzi:"通缉",pinyin:"tōngjī",arti:"mencari (buronan); menangkap",unit:5 },
+  { hanzi:"嗜好",pinyin:"shìhào",arti:"kegemaran; hobi",unit:5 },
+  { hanzi:"贪污",pinyin:"tānwū",arti:"korupsi; menggelapkan uang",unit:5 },
+  { hanzi:"辞退",pinyin:"cítuì",arti:"memecat; memberhentikan",unit:5 },
+  { hanzi:"赴",pinyin:"fù",arti:"pergi ke; menuju",unit:5 },
+  { hanzi:"敷衍塞责",pinyin:"fūyǎn sèzé",arti:"bekerja asal-asalan; tidak bertanggung jawab",unit:5 },
+  { hanzi:"兼任",pinyin:"jiānrèn",arti:"merangkap; memegang dua jabatan",unit:5 },
+  { hanzi:"怠慢",pinyin:"dàimàn",arti:"mengabaikan; tidak ramah",unit:5 },
+  { hanzi:"同舟共济",pinyin:"tóng zhōu gòng jì",arti:"seia sekata; bahu-membahu",unit:5 },
+  { hanzi:"搭讪",pinyin:"dāshàn",arti:"menyapa; mengajak bicara",unit:5 },
+  { hanzi:"搬弄是非",pinyin:"bānnòng shìfēi",arti:"mengadu domba; menyebar gosip",unit:5 },
+  { hanzi:"舞弊",pinyin:"wǔbì",arti:"berbuat curang; korupsi",unit:5 },
+  { hanzi:"贿赂",pinyin:"huìlù",arti:"suap; menyuap",unit:5 },
+  { hanzi:"招摇撞骗",pinyin:"zhāoyáo zhuàngpiàn",arti:"menipu dengan mengaku-ngaku",unit:5 },
+  { hanzi:"接洽",pinyin:"jiēqià",arti:"berhubungan; bernegosiasi",unit:5 },
+  { hanzi:"备案",pinyin:"bèi'àn",arti:"mencatat; mendaftarkan",unit:5 },
+  { hanzi:"除名",pinyin:"chúmíng",arti:"mencoret nama; mengeluarkan",unit:5 },
+  { hanzi:"资遣",pinyin:"zīqiǎn",arti:"pesangon; PHK dengan kompensasi",unit:5 },
+  { hanzi:"报销",pinyin:"bàoxiāo",arti:"mengganti uang; klaim biaya",unit:5 },
+  { hanzi:"经济舱",pinyin:"jīngjìcāng",arti:"kelas ekonomi (pesawat)",unit:5 },
+  { hanzi:"配偶",pinyin:"pèi'ǒu",arti:"pasangan; suami/istri",unit:5 },
+  { hanzi:"疗养",pinyin:"liáoyǎng",arti:"berobat; memulihkan kesehatan",unit:5 },
+  { hanzi:"派遣",pinyin:"pàiqiǎn",arti:"mengirim; menugaskan",unit:5 },
+  { hanzi:"述职",pinyin:"shùzhí",arti:"melaporkan tugas; presentasi kerja",unit:5 },
+  { hanzi:"透露",pinyin:"tòulù",arti:"membocorkan; mengungkapkan",unit:5 },
+  { hanzi:"泄露",pinyin:"xièlòu",arti:"membocorkan (rahasia)",unit:5 },
+  { hanzi:"小道消息",pinyin:"xiǎodào xiāoxi",arti:"gosip; kabar burung",unit:5 },
+  { hanzi:"拷贝",pinyin:"kǎobèi",arti:"menyalin; copy",unit:5 },
+  { hanzi:"妥善",pinyin:"tuǒshàn",arti:"baik dan tepat; sebagaimana mestinya",unit:5 },
+  { hanzi:"失窃",pinyin:"shīqiè",arti:"kehilangan (barang); kecurian",unit:5 },
+  { hanzi:"汇报",pinyin:"huìbào",arti:"melaporkan",unit:5 },
+  { hanzi:"窃取",pinyin:"qièqǔ",arti:"mencuri; mengambil diam-diam",unit:5 },
+  { hanzi:"不可抗力",pinyin:"bùkě kànglì",arti:"keadaan memaksa; force majeure",unit:5 },
+  { hanzi:"交纳",pinyin:"jiāonà",arti:"membayar; menyetor",unit:5 },
+  { hanzi:"统筹",pinyin:"tǒngchóu",arti:"merencanakan secara menyeluruh",unit:5 },
+  { hanzi:"经费",pinyin:"jīngfèi",arti:"dana; biaya",unit:5 },
+  { hanzi:"孵化",pinyin:"fūhuà",arti:"menetaskan; menginkubasi",unit:5 },
+  { hanzi:"颁布",pinyin:"bānbù",arti:"mengumumkan; menerbitkan (peraturan)",unit:5 },
+
+  // ===== 第六单元 =====
+  { hanzi:"集思广益",pinyin:"jísī guǎngyì",arti:"mengumpulkan pendapat; bermusyawarah",unit:6 },
+  { hanzi:"载体",pinyin:"zàitǐ",arti:"media; wahana; pembawa",unit:6 },
+  { hanzi:"碰撞",pinyin:"pèngzhuàng",arti:"benturan; tumbukan",unit:6 },
+  { hanzi:"金点子",pinyin:"jīndiǎnzi",arti:"ide emas; gagasan brilian",unit:6 },
+  { hanzi:"部门",pinyin:"bùmén",arti:"departemen; bagian",unit:6 },
+  { hanzi:"召开",pinyin:"zhàokāi",arti:"mengadakan; menyelenggarakan (rapat)",unit:6 },
+  { hanzi:"质疑",pinyin:"zhìyí",arti:"mempertanyakan; meragukan",unit:6 },
+  { hanzi:"直观",pinyin:"zhíguān",arti:"intuitif; langsung terlihat",unit:6 },
+  { hanzi:"资讯",pinyin:"zīxùn",arti:"informasi; berita",unit:6 },
+  { hanzi:"监管",pinyin:"jiānguǎn",arti:"mengawasi; regulasi",unit:6 },
+  { hanzi:"步骤",pinyin:"bùzhòu",arti:"langkah; tahapan",unit:6 },
+  { hanzi:"共享",pinyin:"gòngxiǎng",arti:"berbagi; berbagi bersama",unit:6 },
+  { hanzi:"士气",pinyin:"shìqì",arti:"semangat; moril",unit:6 },
+  { hanzi:"巩固",pinyin:"gǒnggù",arti:"memperkuat; mengukuhkan",unit:6 },
+  { hanzi:"通病",pinyin:"tōngbìng",arti:"penyakit umum; kelemahan yang umum",unit:6 },
+  { hanzi:"反映",pinyin:"fǎnyìng",arti:"mencerminkan; melaporkan",unit:6 },
+  { hanzi:"事务",pinyin:"shìwù",arti:"urusan; pekerjaan",unit:6 },
+  { hanzi:"征询",pinyin:"zhēngxún",arti:"meminta pendapat; menanyakan",unit:6 },
+  { hanzi:"出席",pinyin:"chūxí",arti:"hadir; menghadiri",unit:6 },
+  { hanzi:"议题",pinyin:"yìtí",arti:"agenda; topik pembahasan",unit:6 },
+  { hanzi:"章法",pinyin:"zhāngfǎ",arti:"aturan; sistematika",unit:6 },
+  { hanzi:"决议",pinyin:"juéyì",arti:"resolusi; keputusan",unit:6 },
+  { hanzi:"简而言之",pinyin:"jiǎn ér yán zhī",arti:"singkatnya; dengan kata lain",unit:6 },
+  { hanzi:"警惕",pinyin:"jǐngtì",arti:"waspada; berhati-hati",unit:6 },
+  { hanzi:"饥肠辘辘",pinyin:"jīcháng lùlù",arti:"perut keroncongan; sangat lapar",unit:6 },
+  { hanzi:"频繁",pinyin:"pínfán",arti:"sering; kerap",unit:6 },
+  { hanzi:"拖沓",pinyin:"tuōtà",arti:"lambat; berlarut-larut",unit:6 },
+  { hanzi:"扼杀",pinyin:"èshā",arti:"mematikan; menindas; membunuh",unit:6 },
+  { hanzi:"倾听",pinyin:"qīngtīng",arti:"mendengarkan dengan saksama",unit:6 },
+  { hanzi:"礼节",pinyin:"lǐjié",arti:"etiket; tata krama",unit:6 },
+  { hanzi:"角度",pinyin:"jiǎodù",arti:"sudut pandang; sudut",unit:6 },
+  { hanzi:"立场",pinyin:"lìchǎng",arti:"posisi; pendirian",unit:6 },
+  { hanzi:"处境",pinyin:"chǔjìng",arti:"situasi; keadaan",unit:6 },
+  { hanzi:"弥补",pinyin:"míbǔ",arti:"menutupi; mengimbangi",unit:6 },
+  { hanzi:"沟通",pinyin:"gōutōng",arti:"berkomunikasi; komunikasi",unit:6 },
+  { hanzi:"前倾",pinyin:"qiánqīng",arti:"condong ke depan",unit:6 },
+  { hanzi:"充沛",pinyin:"chōngpèi",arti:"melimpah; penuh (energi)",unit:6 },
+  { hanzi:"走神",pinyin:"zǒushén",arti:"melamun; tidak fokus",unit:6 },
+  { hanzi:"误区",pinyin:"wùqū",arti:"kesalahan pemahaman; jebakan",unit:6 },
+  { hanzi:"陷入",pinyin:"xiànrù",arti:"terjerumus; masuk ke dalam",unit:6 },
+  { hanzi:"格外",pinyin:"géwài",arti:"sangat; luar biasa",unit:6 },
+  { hanzi:"游刃有余",pinyin:"yóurèn yǒuyú",arti:"mampu menangani dengan mudah; mahir",unit:6 },
+  { hanzi:"展示",pinyin:"zhǎnshì",arti:"memamerkan; menunjukkan",unit:6 },
+  { hanzi:"与会",pinyin:"yùhuì",arti:"hadir dalam rapat; peserta rapat",unit:6 },
+  { hanzi:"经典",pinyin:"jīngdiǎn",arti:"klasik; khas",unit:6 },
+  { hanzi:"评论",pinyin:"pínglùn",arti:"komentar; mengomentari",unit:6 },
+  { hanzi:"顺畅",pinyin:"shùnchàng",arti:"lancar; mulus",unit:6 },
+  { hanzi:"积木",pinyin:"jīmù",arti:"balok mainan; lego",unit:6 },
+  { hanzi:"归纳",pinyin:"guīnà",arti:"menyimpulkan; merangkum",unit:6 },
+  { hanzi:"测试",pinyin:"cèshì",arti:"tes; menguji",unit:6 },
+  { hanzi:"集中",pinyin:"jízhōng",arti:"berkonsentrasi; terpusat",unit:6 },
+  { hanzi:"排除",pinyin:"páichú",arti:"menyingkirkan; mengeliminasi",unit:6 },
+  { hanzi:"引进",pinyin:"yǐnjìn",arti:"memasukkan; mengimpor",unit:6 },
+  { hanzi:"滔滔不绝",pinyin:"tāotāo bùjué",arti:"berbicara tanpa henti; fasih",unit:6 },
+  { hanzi:"跑题",pinyin:"pǎotí",arti:"keluar topik; melenceng",unit:6 },
+  { hanzi:"见解",pinyin:"jiànjiě",arti:"pandangan; opini",unit:6 },
+  { hanzi:"一举两得",pinyin:"yī jǔ liǎng dé",arti:"satu tindakan dua manfaat",unit:6 },
+  { hanzi:"沉默不语",pinyin:"chénmò bù yǔ",arti:"diam tidak berkata",unit:6 },
+  { hanzi:"掌控",pinyin:"zhǎngkòng",arti:"mengendalikan; menguasai",unit:6 },
+  { hanzi:"抽奖",pinyin:"chōujiǎng",arti:"undian; tarik hadiah",unit:6 },
+  { hanzi:"开场白",pinyin:"kāichǎngbái",arti:"kata pembuka; pembukaan",unit:6 },
+  { hanzi:"各抒己见",pinyin:"gè shū jǐ jiàn",arti:"masing-masing menyampaikan pendapat",unit:6 },
+  { hanzi:"汇总",pinyin:"huìzǒng",arti:"merangkum; mengumpulkan",unit:6 },
+  { hanzi:"环节",pinyin:"huánjié",arti:"bagian; mata rantai",unit:6 },
+  { hanzi:"中",pinyin:"zhòng",arti:"kena; tepat sasaran",unit:6 },
+  { hanzi:"迪厅",pinyin:"dítīng",arti:"disko; klub malam",unit:6 },
+  { hanzi:"神秘感",pinyin:"shénmìgǎn",arti:"rasa misterius",unit:6 },
+  { hanzi:"回顾",pinyin:"huígù",arti:"meninjau kembali; mengingat",unit:6 },
+  { hanzi:"展望",pinyin:"zhǎnwàng",arti:"melihat ke depan; prospek",unit:6 },
+  { hanzi:"凝聚",pinyin:"níngjù",arti:"memadatkan; menyatukan",unit:6 },
+  { hanzi:"战斗力",pinyin:"zhàndòulì",arti:"daya tempur; kekuatan",unit:6 },
+  { hanzi:"不妨",pinyin:"bùfáng",arti:"tidak ada salahnya; boleh saja",unit:6 },
+  { hanzi:"重申",pinyin:"chóngshēn",arti:"menegaskan kembali",unit:6 },
+  { hanzi:"奏效",pinyin:"zòuxiào",arti:"berhasil; efektif",unit:6 },
+  { hanzi:"则",pinyin:"zé",arti:"maka; namun (formal)",unit:6 },
+  { hanzi:"天赋",pinyin:"tiānfù",arti:"bakat; anugerah",unit:6 },
+  { hanzi:"看重",pinyin:"kànzhòng",arti:"menghargai; menganggap penting",unit:6 },
+  { hanzi:"异议",pinyin:"yìyì",arti:"keberatan; perbedaan pendapat",unit:6 },
+  { hanzi:"扭",pinyin:"niǔ",arti:"memutar; menggeliat",unit:6 },
+  { hanzi:"失误",pinyin:"shīwù",arti:"kesalahan; kelalaian",unit:6 },
+  { hanzi:"插曲",pinyin:"chāqǔ",arti:"selingan; insiden kecil",unit:6 },
+  { hanzi:"路子",pinyin:"lùzi",arti:"cara; jalan; pendekatan",unit:6 },
+  { hanzi:"表决",pinyin:"biǎojué",arti:"memilih; voting",unit:6 },
+  { hanzi:"高见",pinyin:"gāojiàn",arti:"pendapat yang bernilai; pandangan bijak",unit:6 },
+  { hanzi:"票友",pinyin:"piàoyǒu",arti:"penggemar (opera); amatir",unit:6 },
+  { hanzi:"互动",pinyin:"hùdòng",arti:"interaksi; saling berinteraksi",unit:6 },
+  { hanzi:"提议",pinyin:"tíyì",arti:"usulan; mengusulkan",unit:6 },
+  { hanzi:"情景剧",pinyin:"qíngjǐngjù",arti:"drama situasi; sketsa",unit:6 },
+
+  // ===== 第七单元 =====
+  { hanzi:"吵",pinyin:"chǎo",arti:"berisik; ribut; bertengkar",unit:7 },
+  { hanzi:"零和谈判",pinyin:"línghé tánpàn",arti:"negosiasi zero-sum",unit:7 },
+  { hanzi:"损失",pinyin:"sǔnshī",arti:"kerugian; kehilangan",unit:7 },
+  { hanzi:"讨价还价",pinyin:"tǎo jià huán jià",arti:"tawar-menawar",unit:7 },
+  { hanzi:"物尽其用",pinyin:"wù jìn qí yòng",arti:"memanfaatkan barang sepenuhnya",unit:7 },
+  { hanzi:"榨",pinyin:"zhà",arti:"memeras; mengekstrak",unit:7 },
+  { hanzi:"双赢",pinyin:"shuāngyíng",arti:"win-win; saling menguntungkan",unit:7 },
+  { hanzi:"整合",pinyin:"zhěnghé",arti:"mengintegrasikan; menggabungkan",unit:7 },
+  { hanzi:"棒棒糖",pinyin:"bàngbàngtáng",arti:"permen lolipop",unit:7 },
+  { hanzi:"蛀",pinyin:"zhù",arti:"menggerogoti; melubangi",unit:7 },
+  { hanzi:"一塌糊涂",pinyin:"yī tā hútu",arti:"kacau balau; berantakan",unit:7 },
+  { hanzi:"电动游戏",pinyin:"diàndòng yóuxì",arti:"permainan elektronik; video game",unit:7 },
+  { hanzi:"酸溜溜",pinyin:"suānliūliū",arti:"cemburu; iri; asam",unit:7 },
+  { hanzi:"让步",pinyin:"ràngbù",arti:"konsesi; mengalah",unit:7 },
+  { hanzi:"债权",pinyin:"zhàiquán",arti:"hak tagih; piutang",unit:7 },
+  { hanzi:"颇",pinyin:"pō",arti:"sangat; cukup (formal)",unit:7 },
+  { hanzi:"拔河",pinyin:"báhé",arti:"tarik tambang",unit:7 },
+  { hanzi:"赚",pinyin:"zhuàn",arti:"menghasilkan uang; untung",unit:7 },
+  { hanzi:"里头",pinyin:"lǐtou",arti:"di dalam; bagian dalam",unit:7 },
+  { hanzi:"诀窍",pinyin:"juéqiào",arti:"kunci; rahasia; trik",unit:7 },
+  { hanzi:"赛程",pinyin:"sàichéng",arti:"jadwal pertandingan",unit:7 },
+  { hanzi:"配置",pinyin:"pèizhì",arti:"konfigurasi; alokasi",unit:7 },
+  { hanzi:"保全",pinyin:"bǎoquán",arti:"melestarikan; menjaga",unit:7 },
+  { hanzi:"硬碰硬",pinyin:"yìng pèng yìng",arti:"langsung bentrok; keras melawan keras",unit:7 },
+  { hanzi:"周全",pinyin:"zhōuquán",arti:"menyeluruh; lengkap",unit:7 },
+  { hanzi:"探讨",pinyin:"tàntǎo",arti:"membahas; mendiskusikan",unit:7 },
+  { hanzi:"剖析",pinyin:"pōuxī",arti:"menganalisis; mengurai",unit:7 },
+  { hanzi:"扭转乾坤",pinyin:"niǔzhuǎn qiánkūn",arti:"membalikkan keadaan; mengubah situasi",unit:7 },
+  { hanzi:"高手",pinyin:"gāoshǒu",arti:"ahli; master",unit:7 },
+  { hanzi:"生产线",pinyin:"shēngchǎnxiàn",arti:"lini produksi",unit:7 },
+  { hanzi:"把",pinyin:"bǎ",arti:"memegang; (kata bantu objek)",unit:7 },
+  { hanzi:"不尽人意",pinyin:"bù jìn rényì",arti:"tidak memuaskan; kurang sesuai harapan",unit:7 },
+  { hanzi:"交锋",pinyin:"jiāofēng",arti:"berhadapan; bentrok",unit:7 },
+  { hanzi:"默契",pinyin:"mòqì",arti:"saling pengertian; kesepahaman",unit:7 },
+  { hanzi:"谈判手",pinyin:"tánpànshǒu",arti:"negosiator",unit:7 },
+  { hanzi:"发条",pinyin:"fātiáo",arti:"pegas; per mainan",unit:7 },
+  { hanzi:"僵局",pinyin:"jiāngjú",arti:"jalan buntu; kebuntuan",unit:7 },
+  { hanzi:"趁热打铁",pinyin:"chèn rè dǎ tiě",arti:"menempa besi selagi panas; memanfaatkan kesempatan",unit:7 },
+  { hanzi:"构成",pinyin:"gòuchéng",arti:"membentuk; komposisi",unit:7 },
+  { hanzi:"外购",pinyin:"wàigòu",arti:"membeli dari luar; outsourcing",unit:7 },
+  { hanzi:"内购",pinyin:"nèigòu",arti:"pembelian internal",unit:7 },
+  { hanzi:"反击",pinyin:"fǎnjī",arti:"serangan balik; membalas",unit:7 },
+  { hanzi:"筋疲力尽",pinyin:"jīn pí lì jìn",arti:"habis tenaga; kelelahan",unit:7 },
+  { hanzi:"主谈人",pinyin:"zhǔtánrén",arti:"negosiator utama",unit:7 },
+  { hanzi:"清点",pinyin:"qīngdiǎn",arti:"menghitung; memeriksa jumlah",unit:7 },
+  { hanzi:"复核",pinyin:"fùhé",arti:"memeriksa ulang; verifikasi",unit:7 },
+  { hanzi:"函电",pinyin:"hándiàn",arti:"surat dan telegram; korespondensi",unit:7 },
+  { hanzi:"妥协",pinyin:"tuǒxié",arti:"kompromi; berkompromi",unit:7 },
+  { hanzi:"流失",pinyin:"liúshī",arti:"hilang; tergerus",unit:7 },
+  { hanzi:"降服",pinyin:"xiángfú",arti:"menundukkan; mengalahkan",unit:7 },
+  { hanzi:"酿",pinyin:"niàng",arti:"menimbulkan; menyebabkan; menyeduh",unit:7 },
+  { hanzi:"苦果",pinyin:"kǔguǒ",arti:"akibat pahit; buah kepahitan",unit:7 },
+  { hanzi:"防范",pinyin:"fángfàn",arti:"mencegah; waspada",unit:7 },
+  { hanzi:"因势利导",pinyin:"yīn shì lì dǎo",arti:"memanfaatkan situasi untuk mengarahkan",unit:7 },
+  { hanzi:"响应",pinyin:"xiǎngyìng",arti:"merespons; menyambut",unit:7 },
+  { hanzi:"麻痹",pinyin:"mábì",arti:"lumpuh; lengah; mematikan rasa",unit:7 },
+  { hanzi:"斗志",pinyin:"dòuzhì",arti:"semangat juang; moral",unit:7 },
+  { hanzi:"拱手相让",pinyin:"gǒngshǒu xiāngràng",arti:"menyerahkan dengan mudah; menyerah",unit:7 },
+  { hanzi:"借力用力",pinyin:"jiè lì yòng lì",arti:"memanfaatkan kekuatan orang lain",unit:7 },
+  { hanzi:"事半功倍",pinyin:"shì bàn gōng bèi",arti:"usaha sedikit hasil dua kali lipat",unit:7 },
+  { hanzi:"初出茅庐",pinyin:"chū chū máolú",arti:"baru mulai; pemula",unit:7 },
+  { hanzi:"破除",pinyin:"pòchú",arti:"menghapus; mematahkan",unit:7 },
+  { hanzi:"恶性循环",pinyin:"èxìng xúnhuán",arti:"lingkaran setan",unit:7 },
+  { hanzi:"太极",pinyin:"tàijí",arti:"taiji; tai chi",unit:7 },
+  { hanzi:"抗拒",pinyin:"kàngjù",arti:"menolak; melawan",unit:7 },
+  { hanzi:"倒卖",pinyin:"dǎomài",arti:"menjual kembali; spekulasi",unit:7 },
+  { hanzi:"匮乏",pinyin:"kuìfá",arti:"langka; kekurangan",unit:7 },
+  { hanzi:"订购",pinyin:"dìnggòu",arti:"memesan; order",unit:7 },
+  { hanzi:"邮轮",pinyin:"yóulún",arti:"kapal pesiar",unit:7 },
+  { hanzi:"等价",pinyin:"děngjià",arti:"setara; ekuivalen",unit:7 },
+  { hanzi:"供求关系",pinyin:"gōngqiú guānxi",arti:"hubungan penawaran dan permintaan",unit:7 },
+  { hanzi:"魅力",pinyin:"mèilì",arti:"pesona; daya tarik",unit:7 },
+  { hanzi:"白手起家",pinyin:"báishǒu qǐjiā",arti:"memulai dari nol",unit:7 },
+  { hanzi:"储量",pinyin:"chǔliàng",arti:"cadangan; jumlah simpanan",unit:7 },
+  { hanzi:"招标",pinyin:"zhāobiāo",arti:"tender; lelang",unit:7 },
+  { hanzi:"筹措",pinyin:"chóucuò",arti:"mengumpulkan (dana)",unit:7 },
+  { hanzi:"大亨",pinyin:"dàhēng",arti:"taipan; magnat",unit:7 },
+  { hanzi:"胜算",pinyin:"shèngsuàn",arti:"peluang menang; perhitungan untung",unit:7 },
+  { hanzi:"眼睁睁",pinyin:"yǎnzhēngzhēng",arti:"melihat dengan mata terbuka (tanpa bisa berbuat apa-apa)",unit:7 },
+  { hanzi:"代理",pinyin:"dàilǐ",arti:"agen; perwakilan",unit:7 },
+  { hanzi:"暗示",pinyin:"ànshì",arti:"isyarat; memberi petunjuk",unit:7 },
+  { hanzi:"阐述",pinyin:"chǎnshù",arti:"menjelaskan; menguraikan",unit:7 },
+  { hanzi:"后盾",pinyin:"hòudùn",arti:"pendukung; sandaran",unit:7 },
+  { hanzi:"高明",pinyin:"gāomíng",arti:"cerdik; bijak; mahir",unit:7 },
+  { hanzi:"狐假虎威",pinyin:"hú jiǎ hǔ wēi",arti:"meminjam kekuasaan orang lain untuk menakuti",unit:7 },
+  { hanzi:"决策",pinyin:"juécè",arti:"keputusan; pengambilan keputusan",unit:7 },
+  { hanzi:"原封不动",pinyin:"yuánfēng bùdòng",arti:"tidak berubah sama sekali; utuh",unit:7 },
+  { hanzi:"震撼",pinyin:"zhènhàn",arti:"mengguncang; mengejutkan",unit:7 },
+  { hanzi:"局势",pinyin:"júshì",arti:"situasi; keadaan",unit:7 },
+  { hanzi:"董事",pinyin:"dǒngshì",arti:"direktur; anggota dewan",unit:7 },
+  { hanzi:"领队",pinyin:"lǐngduì",arti:"pemimpin rombongan; kapten tim",unit:7 },
+  { hanzi:"洽谈",pinyin:"qiàtán",arti:"bernegosiasi; berunding",unit:7 },
+  { hanzi:"抵达",pinyin:"dǐdá",arti:"tiba; sampai",unit:7 },
+  { hanzi:"迟缓",pinyin:"chíhuǎn",arti:"lambat; terlambat",unit:7 },
+  { hanzi:"慢吞吞",pinyin:"màntūntūn",arti:"pelan sekali; lambat",unit:7 },
+  { hanzi:"可乘之机",pinyin:"kě chéng zhī jī",arti:"kesempatan yang bisa dimanfaatkan",unit:7 },
+  { hanzi:"无可挑剔",pinyin:"wú kě tiāotì",arti:"tanpa cela; sempurna",unit:7 },
+  { hanzi:"大惑不解",pinyin:"dà huò bù jiě",arti:"sangat bingung; tidak mengerti",unit:7 },
+  { hanzi:"泄气",pinyin:"xièqì",arti:"kehilangan semangat; menyerah",unit:7 },
+  { hanzi:"心思",pinyin:"xīnsi",arti:"pikiran; perhatian; niat",unit:7 },
+  { hanzi:"敏",pinyin:"mǐn",arti:"peka; sensitif; cepat tanggap",unit:7 },
+  { hanzi:"迟钝",pinyin:"chídùn",arti:"lamban; tumpul",unit:7 },
+  { hanzi:"愚笨",pinyin:"yúbèn",arti:"bodoh; dungu",unit:7 },
+  { hanzi:"措辞",pinyin:"cuòcí",arti:"pilihan kata; diksi",unit:7 },
+  { hanzi:"用武之地",pinyin:"yòng wǔ zhī dì",arti:"tempat untuk menunjukkan kemampuan",unit:7 },
+  { hanzi:"结结巴巴",pinyin:"jiējiēbābā",arti:"gagap; terbata-bata",unit:7 },
+  { hanzi:"不假思索",pinyin:"bù jiǎ sīsuǒ",arti:"tanpa berpikir panjang; spontan",unit:7 },
+  { hanzi:"许诺",pinyin:"xǔnuò",arti:"berjanji; menjanjikan",unit:7 },
+  { hanzi:"得寸进尺",pinyin:"dé cùn jìn chǐ",arti:"makin diberi makin menuntut",unit:7 },
+  { hanzi:"大宗",pinyin:"dàzōng",arti:"dalam jumlah besar; grosir",unit:7 },
+  { hanzi:"唇枪舌剑",pinyin:"chún qiāng shé jiàn",arti:"perang kata-kata; adu mulut sengit",unit:7 },
+  { hanzi:"口干舌燥",pinyin:"kǒu gān shé zào",arti:"mulut kering; berbicara sampai haus",unit:7 },
+  { hanzi:"最后通牒",pinyin:"zuìhòu tōngdié",arti:"ultimatum",unit:7 },
+  { hanzi:"权衡",pinyin:"quánhéng",arti:"menimbang; mempertimbangkan",unit:7 },
+  { hanzi:"适可而止",pinyin:"shì kě ér zhǐ",arti:"tahu batas; berhenti pada saat yang tepat",unit:7 },
+  { hanzi:"前所未有",pinyin:"qián suǒ wèi yǒu",arti:"belum pernah terjadi sebelumnya",unit:7 },
+
+  // ===== 第八单元 =====
+  { hanzi:"工作狂",pinyin:"gōngzuòkuáng",arti:"workaholic; gila kerja",unit:8 },
+  { hanzi:"正襟危坐",pinyin:"zhèngjīn wēizuò",arti:"duduk tegak dan sopan",unit:8 },
+  { hanzi:"营造",pinyin:"yíngzào",arti:"menciptakan; membangun (suasana)",unit:8 },
+  { hanzi:"干劲",pinyin:"gànjìn",arti:"semangat kerja; gairah",unit:8 },
+  { hanzi:"延续性",pinyin:"yánxùxìng",arti:"kontinuitas; keberlanjutan",unit:8 },
+  { hanzi:"捧腹",pinyin:"pěngfù",arti:"tertawa terbahak-bahak (memegang perut)",unit:8 },
+  { hanzi:"一扫而光",pinyin:"yī sǎo ér guāng",arti:"menyapu bersih; menghabiskan semua",unit:8 },
+  { hanzi:"动因",pinyin:"dòngyīn",arti:"motif; penyebab",unit:8 },
+  { hanzi:"腾",pinyin:"téng",arti:"mengosongkan; melonjak; mendidih",unit:8 },
+  { hanzi:"不欢而散",pinyin:"bù huān ér sàn",arti:"berpisah dengan tidak senang; bubar dengan kesal",unit:8 },
+  { hanzi:"疙瘩",pinyin:"gēda",arti:"benjolan; keraguan; ganjalan",unit:8 },
+  { hanzi:"蒙",pinyin:"méng",arti:"menutupi; menipu; menerima",unit:8 },
+  { hanzi:"俗话",pinyin:"súhuà",arti:"peribahasa; pepatah",unit:8 },
+  { hanzi:"喷气",pinyin:"pēnqì",arti:"jet; menyemburkan gas",unit:8 },
+  { hanzi:"引擎",pinyin:"yǐnqíng",arti:"mesin; engine",unit:8 },
+  { hanzi:"逾龄",pinyin:"yúlíng",arti:"melewati batas usia; terlalu tua",unit:8 },
+  { hanzi:"僵持不下",pinyin:"jiāngchí bù xià",arti:"tertahan dalam kebuntuan; saling bertahan",unit:8 },
+  { hanzi:"对峙",pinyin:"duìzhì",arti:"berhadapan; konfrontasi",unit:8 },
+  { hanzi:"隆胸",pinyin:"lóngxiōng",arti:"operasi pembesaran payudara",unit:8 },
+  { hanzi:"诙谐",pinyin:"huīxié",arti:"humoris; jenaka",unit:8 },
+  { hanzi:"血气方刚",pinyin:"xuèqì fānggāng",arti:"berdarah muda; penuh semangat",unit:8 },
+  { hanzi:"怒气冲冲",pinyin:"nùqì chōngchōng",arti:"sangat marah; geram",unit:8 },
+  { hanzi:"单挑",pinyin:"dāntiāo",arti:"tantangan satu lawan satu",unit:8 },
+  { hanzi:"交火",pinyin:"jiāohuǒ",arti:"baku tembak; berkelahi",unit:8 },
+  { hanzi:"左右",pinyin:"zuǒyòu",arti:"sekitar; kiri kanan; memengaruhi",unit:8 },
+  { hanzi:"情面",pinyin:"qíngmiàn",arti:"perasaan; harga diri; muka",unit:8 },
+  { hanzi:"表白",pinyin:"biǎobái",arti:"menyatakan perasaan; mengungkapkan",unit:8 },
+  { hanzi:"置之不理",pinyin:"zhì zhī bù lǐ",arti:"mengabaikan; tidak menghiraukan",unit:8 },
+  { hanzi:"一如既往",pinyin:"yīrú jìwǎng",arti:"seperti biasa; tetap seperti semula",unit:8 },
+  { hanzi:"自找没趣",pinyin:"zì zhǎo méi qù",arti:"mencari masalah sendiri; membuat diri tidak nyaman",unit:8 },
+  { hanzi:"俨然",pinyin:"yǎnrán",arti:"seolah-olah; sungguh seperti",unit:8 },
+  { hanzi:"消逝",pinyin:"xiāoshì",arti:"menghilang; berlalu",unit:8 },
+  { hanzi:"惜墨如金",pinyin:"xī mò rú jīn",arti:"sangat hemat dalam menulis; singkat padat",unit:8 },
+  { hanzi:"导语",pinyin:"dǎoyǔ",arti:"kata pengantar; lead berita",unit:8 },
+  { hanzi:"接纳",pinyin:"jiēnà",arti:"menerima; menampung",unit:8 },
+  { hanzi:"悄然",pinyin:"qiǎorán",arti:"diam-diam; tanpa suara",unit:8 },
+  { hanzi:"主管",pinyin:"zhǔguǎn",arti:"supervisor; atasan; mengelola",unit:8 },
+  { hanzi:"下属",pinyin:"xiàshǔ",arti:"bawahan",unit:8 },
+  { hanzi:"诱人",pinyin:"yòurén",arti:"menarik; menggoda",unit:8 },
+  { hanzi:"委派",pinyin:"wěipài",arti:"menugaskan; mengirim",unit:8 },
+  { hanzi:"下达",pinyin:"xiàdá",arti:"menyampaikan (perintah); mengeluarkan",unit:8 },
+  { hanzi:"指示",pinyin:"zhǐshì",arti:"instruksi; petunjuk",unit:8 },
+  { hanzi:"含糊不清",pinyin:"hánhu bù qīng",arti:"tidak jelas; kabur",unit:8 },
+  { hanzi:"语意不明",pinyin:"yǔyì bù míng",arti:"makna tidak jelas; ambigu",unit:8 },
+  { hanzi:"到位",pinyin:"dàowèi",arti:"tepat; memadai; sampai tempat",unit:8 },
+  { hanzi:"障碍",pinyin:"zhàng'ài",arti:"hambatan; rintangan",unit:8 },
+  { hanzi:"空难",pinyin:"kōngnàn",arti:"kecelakaan pesawat",unit:8 },
+  { hanzi:"航程",pinyin:"hángchéng",arti:"jarak penerbangan; pelayaran",unit:8 },
+  { hanzi:"盘旋",pinyin:"pánxuán",arti:"berputar-putar; melingkar",unit:8 },
+  { hanzi:"待命",pinyin:"dàimìng",arti:"siaga; menunggu perintah",unit:8 },
+  { hanzi:"能见度",pinyin:"néngjiàndù",arti:"jarak pandang; visibilitas",unit:8 },
+  { hanzi:"失灵",pinyin:"shīlíng",arti:"tidak berfungsi; rusak",unit:8 },
+  { hanzi:"延误",pinyin:"yánwù",arti:"terlambat; tertunda",unit:8 },
+  { hanzi:"优先",pinyin:"yōuxiān",arti:"prioritas; diutamakan",unit:8 },
+  { hanzi:"着陆",pinyin:"zhuólù",arti:"mendarat",unit:8 },
+  { hanzi:"流露",pinyin:"liúlù",arti:"memancarkan; menunjukkan (perasaan)",unit:8 },
+  { hanzi:"捕捉",pinyin:"bǔzhuō",arti:"menangkap; merekam",unit:8 },
+  { hanzi:"坦然",pinyin:"tǎnrán",arti:"tenang; lapang dada",unit:8 },
+  { hanzi:"联邦",pinyin:"liánbāng",arti:"federasi; perserikatan",unit:8 },
+  { hanzi:"吊销",pinyin:"diàoxiāo",arti:"mencabut (izin); membatalkan",unit:8 },
+  { hanzi:"惨剧",pinyin:"cǎnjù",arti:"tragedi; peristiwa tragis",unit:8 },
+  { hanzi:"不可估量",pinyin:"bùkě gūliáng",arti:"tak terkira; tidak dapat diperkirakan",unit:8 },
+  { hanzi:"足智多谋",pinyin:"zúzhì duōmóu",arti:"bijaksana dan penuh akal",unit:8 },
+  { hanzi:"探究",pinyin:"tànjiū",arti:"menyelidiki; mendalami",unit:8 },
+  { hanzi:"狭小",pinyin:"xiáxiǎo",arti:"sempit; kecil",unit:8 },
+  { hanzi:"跃",pinyin:"yuè",arti:"melompat; melonjak",unit:8 },
+  { hanzi:"着实",pinyin:"zhuóshí",arti:"benar-benar; sungguh",unit:8 },
+  { hanzi:"不可思议",pinyin:"bùkě sīyì",arti:"tidak terbayangkan; ajaib",unit:8 },
+  { hanzi:"反思",pinyin:"fǎnsī",arti:"merenung; refleksi",unit:8 },
+  { hanzi:"卓越",pinyin:"zhuóyuè",arti:"unggul; luar biasa",unit:8 },
+  { hanzi:"大局",pinyin:"dàjú",arti:"situasi keseluruhan; kepentingan umum",unit:8 },
+  { hanzi:"协同",pinyin:"xiétóng",arti:"bersinergi; bekerja sama",unit:8 },
+  { hanzi:"运转",pinyin:"yùnzhuǎn",arti:"beroperasi; berjalan",unit:8 },
+  { hanzi:"老总",pinyin:"lǎozǒng",arti:"bos; direktur utama",unit:8 },
+  { hanzi:"错觉",pinyin:"cuòjué",arti:"ilusi; kesan yang salah",unit:8 },
+  { hanzi:"聚集",pinyin:"jùjí",arti:"berkumpul; mengumpulkan",unit:8 },
+  { hanzi:"激情",pinyin:"jīqíng",arti:"gairah; semangat",unit:8 },
+  { hanzi:"与时俱进",pinyin:"yǔ shí jù jìn",arti:"maju bersama zaman; mengikuti perkembangan",unit:8 },
+  { hanzi:"张扬",pinyin:"zhāngyáng",arti:"menonjolkan diri; pamer",unit:8 },
+  { hanzi:"作战",pinyin:"zuòzhàn",arti:"berperang; bertempur",unit:8 },
+  { hanzi:"厄运",pinyin:"èyùn",arti:"nasib buruk; kemalangan",unit:8 },
+  { hanzi:"湖沼",pinyin:"húzhǎo",arti:"danau dan rawa",unit:8 },
+  { hanzi:"张网",pinyin:"zhāngwǎng",arti:"memasang jaring",unit:8 },
+  { hanzi:"各奔东西",pinyin:"gè bèn dōngxī",arti:"berpisah ke arah masing-masing",unit:8 },
+  { hanzi:"齐心协力",pinyin:"qíxīn xiélì",arti:"bahu-membahu; bersatu tenaga",unit:8 },
+  { hanzi:"以一当十",pinyin:"yǐ yī dāng shí",arti:"satu melawan sepuluh; sangat efisien",unit:8 },
+  { hanzi:"以十当一",pinyin:"yǐ shí dāng yī",arti:"sepuluh melawan satu; berlebihan",unit:8 },
+  { hanzi:"凝聚力",pinyin:"níngjùlì",arti:"daya kohesi; kekompakan",unit:8 },
+  { hanzi:"融汇",pinyin:"rónghuì",arti:"melebur; berpadu",unit:8 },
+  { hanzi:"兴旺",pinyin:"xīngwàng",arti:"makmur; berkembang pesat",unit:8 },
+  { hanzi:"干劲儿",pinyin:"gànjìnr",arti:"semangat kerja; gairah",unit:8 },
+  { hanzi:"内省",pinyin:"nèixǐng",arti:"introspeksi; mawas diri",unit:8 },
+  { hanzi:"巧舌如簧",pinyin:"qiǎo shé rú huáng",arti:"pandai bicara; lidah tak bertulang",unit:8 },
+  { hanzi:"正经",pinyin:"zhèngjing",arti:"serius; sungguhan; pantas",unit:8 },
+  { hanzi:"人事",pinyin:"rénshì",arti:"SDM; kepegawaian; urusan pribadi",unit:8 },
+  { hanzi:"调动",pinyin:"diàodòng",arti:"memindahkan; mengerahkan; memobilisasi",unit:8 },
+  { hanzi:"接见",pinyin:"jiējiàn",arti:"menerima (tamu); menemui",unit:8 },
+  { hanzi:"投机",pinyin:"tóujī",arti:"spekulasi; mencari untung; cocok",unit:8 },
+  { hanzi:"满腔热情",pinyin:"mǎnqiāng rèqíng",arti:"penuh semangat; antusias",unit:8 },
+  { hanzi:"垂头丧气",pinyin:"chuítóu sàngqì",arti:"murung; kehilangan semangat",unit:8 },
+  { hanzi:"摆设",pinyin:"bǎishe",arti:"hiasan; pajangan; formalitas",unit:8 },
+  { hanzi:"狡猾",pinyin:"jiǎohuá",arti:"licik; culas",unit:8 },
+  { hanzi:"迫不得已",pinyin:"pò bù déyǐ",arti:"terpaksa; tidak ada pilihan lain",unit:8 },
+  { hanzi:"五体投地",pinyin:"wǔtǐ tóudì",arti:"sangat mengagumi; tunduk kagum",unit:8 },
+  { hanzi:"谈笑自如",pinyin:"tánxiào zìrú",arti:"bercanda dengan santai; tenang",unit:8 },
+  { hanzi:"郑重",pinyin:"zhèngzhòng",arti:"serius; khidmat",unit:8 },
+  { hanzi:"跌势握杆法",pinyin:"diēshì wògānfǎ",arti:"teknik pegangan saat tren turun (istilah golf/saham)",unit:8 },
+  { hanzi:"光顾",pinyin:"guānggù",arti:"berkunjung; membeli (formal)",unit:8 }
+];
+
+// ============ VARIABEL ============
+let currentDeck = [];
+let currentIndex = 0;
+let isPlaying = false;
+let isPaused = false;
+let delayMs = 1600;
+let rateVal = 0.95;
+let playSession = 0; // untuk membatalkan loop
+let zhVoice = null;
+let idVoice = null;
+
+// ============ DETEKSI SUARA ============
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  zhVoice = voices.find(v => v.lang === 'zh-CN') ||
+            voices.find(v => v.lang.startsWith('zh')) ||
+            voices.find(v => v.name.includes('Chinese')) || null;
+  idVoice = voices.find(v => v.lang === 'id-ID') ||
+            voices.find(v => v.lang.startsWith('id')) ||
+            voices.find(v => v.name.toLowerCase().includes('indonesia')) || null;
+  updateStatus();
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+
+// ============ RENDER KARTU ============
+function renderCard() {
+  if (!currentDeck.length) return;
+  const c = currentDeck[currentIndex];
+  document.getElementById('curHanzi').textContent = c.hanzi;
+  document.getElementById('curPinyin').textContent = c.pinyin;
+  document.getElementById('curArti').textContent = c.arti;
+  document.getElementById('curUnit').textContent = `第${c.unit}单元 · 第${currentIndex+1}/${currentDeck.length} kartu`;
+  document.getElementById('progressFill').style.width = `${((currentIndex+1)/currentDeck.length)*100}%`;
+}
+
+// ============ UCAPKAN ============
+function speak(text, lang, voice, rate) {
+  return new Promise((resolve) => {
+    if (!('speechSynthesis' in window)) { resolve(); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = rate;
+    if (voice) u.voice = voice;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    speechSynthesis.speak(u);
+  });
+}
+
+// ============ MULAI ============
+function startPlay() {
+  if (!('speechSynthesis' in window)) {
+    alert('Browser ini tidak mendukung Web Speech API. Gunakan Chrome/Edge.');
+    return;
+  }
+  if (isPlaying && !isPaused) return;
+  if (isPaused) { isPaused = false; speechSynthesis.resume(); document.getElementById('btnPause').textContent='⏸ Jeda'; document.getElementById('btnPause').disabled=false; return; }
+  const unit = document.getElementById('unitSelect').value;
+  currentDeck = unit === 'all' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.unit == unit);
+  currentIndex = 0;
+  isPlaying = true; isPaused = false;
+  document.getElementById('btnPlay').disabled = true;
+  document.getElementById('btnPause').disabled = false;
+  document.getElementById('btnStop').disabled = false;
+  playSession++;
+  runPlay(playSession);
+}
+
+async function runPlay(session) {
+  while (currentIndex < currentDeck.length && session === playSession && isPlaying) {
+    if (isPaused) { await sleep(200); continue; }
+    renderCard();
+    const c = currentDeck[currentIndex];
+    updateStatus(`🔊 Membacakan: ${c.hanzi}`);
+    await speak(c.hanzi, 'zh-CN', zhVoice, rateVal);
+    if (session !== playSession) return;
+    await sleep(300);
+    if (session !== playSession) return;
+    await speak(c.arti, 'id-ID', idVoice, rateVal);
+    if (session !== playSession) return;
+    await sleep(delayMs);
+    if (session !== playSession) return;
+    currentIndex++;
+  }
+  if (session === playSession) {
+    isPlaying = false;
+    document.getElementById('btnPlay').disabled = false;
+    document.getElementById('btnPause').disabled = true;
+    document.getElementById('btnStop').disabled = true;
+    updateStatus('✅ Selesai! Semua kartu sudah dibacakan.');
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function pausePlay() {
+  if (!isPlaying) return;
+  if (isPaused) { speechSynthesis.resume(); isPaused = false; document.getElementById('btnPause').textContent='⏸ Jeda'; }
+  else { speechSynthesis.pause(); isPaused = true; document.getElementById('btnPause').textContent='▶ Lanjut'; }
+}
+
+function stopPlay() {
+  playSession++;
+  isPlaying = false; isPaused = false;
+  speechSynthesis.cancel();
+  document.getElementById('btnPlay').disabled = false;
+  document.getElementById('btnPause').disabled = true;
+  document.getElementById('btnStop').disabled = true;
+  document.getElementById('btnPause').textContent='⏸ Jeda';
+  updateStatus('⏹ Dihentikan.');
+}
+
+function stepCard(dir) {
+  if (!currentDeck.length) {
+    const unit = document.getElementById('unitSelect').value;
+    currentDeck = unit === 'all' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.unit == unit);
+  }
+  if (isPlaying) stopPlay();
+  currentIndex = (currentIndex + dir + currentDeck.length) % currentDeck.length;
+  renderCard();
+  updateStatus(`📖 Kartu ${currentIndex+1}/${currentDeck.length}`);
+}
+
+function updateStatus(msg) {
+  const el = document.getElementById('status');
+  if (msg) { el.textContent = msg; return; }
+  const vzh = zhVoice ? `中文: ${zhVoice.name}` : '中文: ⚠ tidak terdeteksi';
+  const vid = idVoice ? `Indonesia: ${idVoice.name}` : 'Indonesia: ⚠ tidak terdeteksi';
+  el.textContent = `🎤 ${vzh} | ${vid}`;
+}
+
+// ============ EVENT ============
+document.getElementById('unitSelect').addEventListener('change', () => {
+  stopPlay();
+  const unit = document.getElementById('unitSelect').value;
+  currentDeck = unit === 'all' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.unit == unit);
+  currentIndex = 0;
+  renderCard();
+  updateStatus(`📚 ${currentDeck.length} kartu siap. Tekan ▶ Putar.`);
+});
+document.getElementById('delayRange').addEventListener('input', (e) => {
+  delayMs = +e.target.value;
+  document.getElementById('delayVal').textContent = delayMs + ' ms';
+});
+document.getElementById('rateRange').addEventListener('input', (e) => {
+  rateVal = +e.target.value;
+  document.getElementById('rateVal').textContent = rateVal.toFixed(2) + 'x';
+});
+
+// init
+loadVoices();
+currentDeck = [...ALL_CARDS];
+renderCard();
+setTimeout(loadVoices, 500);
+setTimeout(loadVoices, 1500);
+</script>
+</body>
+</html>
